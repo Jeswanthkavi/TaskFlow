@@ -316,7 +316,8 @@ npm run build
 
 ## Screenshots
 
-> Full formatted PDF documentation (including all screenshots) is also available at [`docs/TaskFlow_Project_Documentation.pdf`](docs/TaskFlow_Project_Documentation.pdf).
+> - **PDF Documentation (with screenshots):** [`docs/TaskFlow_Project_Documentation.pdf`](docs/TaskFlow_Project_Documentation.pdf)
+> - **Video Demonstration (Google Drive):** https://drive.google.com/file/d/1m6KGmYfr6aMBV0bzfiGdMczdEvya9sfF/view?usp=drivesdk
 
 ### Login & Registration
 | Login Page | Registration Page |
