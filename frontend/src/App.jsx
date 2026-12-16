@@ -1,47 +1,12 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { LogOut, CheckSquare } from 'lucide-react';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { CalendarClock, CheckCircle2, ListTodo, Settings } from 'lucide-react';
+import { AuthProvider } from './context/AuthContext';
 import { GuestRoute, ProtectedRoute } from './components/ProtectedRoute';
+import AppLayout from './components/layout/AppLayout';
 import Login from './pages/Login';
 import Register from './pages/Register';
-
-const AuthenticatedPlaceholder = () => {
-  const { user, logout } = useAuth();
-
-  return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-            <CheckSquare className="h-4 w-4" />
-          </div>
-          <span className="text-lg font-bold text-slate-900">TaskFlow</span>
-        </div>
-
-        <button
-          type="button"
-          onClick={logout}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          <LogOut className="h-4 w-4" />
-          Log out
-        </button>
-      </header>
-
-      <main className="flex-1 flex items-center justify-center p-6">
-        <div className="max-w-md w-full rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 text-center">
-          <h1 className="text-xl font-semibold text-slate-900">
-            Signed in as {user?.name}
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">{user?.email}</p>
-          <p className="mt-4 text-xs text-slate-500">
-            Phase 4 authentication shell verified. Dashboard and task management views will be added in Phases 5–6.
-          </p>
-        </div>
-      </main>
-    </div>
-  );
-};
+import Dashboard from './pages/Dashboard';
+import PlaceholderPage from './pages/PlaceholderPage';
 
 function App() {
   return (
@@ -54,7 +19,49 @@ function App() {
           </Route>
 
           <Route element={<ProtectedRoute />}>
-            <Route path="/dashboard" element={<AuthenticatedPlaceholder />} />
+            <Route element={<AppLayout />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route
+                path="/tasks"
+                element={
+                  <PlaceholderPage
+                    icon={ListTodo}
+                    title="My Tasks"
+                    description="Create, filter, search, and manage all your tasks."
+                  />
+                }
+              />
+              <Route
+                path="/upcoming"
+                element={
+                  <PlaceholderPage
+                    icon={CalendarClock}
+                    title="Upcoming"
+                    description="Tasks ordered by approaching deadlines."
+                  />
+                }
+              />
+              <Route
+                path="/completed"
+                element={
+                  <PlaceholderPage
+                    icon={CheckCircle2}
+                    title="Completed"
+                    description="Review tasks you have finished."
+                  />
+                }
+              />
+              <Route
+                path="/settings"
+                element={
+                  <PlaceholderPage
+                    icon={Settings}
+                    title="Settings"
+                    description="Manage your TaskFlow account and preferences."
+                  />
+                }
+              />
+            </Route>
           </Route>
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
