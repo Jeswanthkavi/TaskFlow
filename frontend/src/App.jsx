@@ -1,12 +1,14 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { CalendarClock, CheckCircle2, ListTodo, Settings } from 'lucide-react';
 import { AuthProvider } from './context/AuthContext';
 import { GuestRoute, ProtectedRoute } from './components/ProtectedRoute';
 import AppLayout from './components/layout/AppLayout';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
-import PlaceholderPage from './pages/PlaceholderPage';
+import MyTasks from './pages/MyTasks';
+import Upcoming from './pages/Upcoming';
+import Completed from './pages/Completed';
+import Settings from './pages/Settings';
 
 function App() {
   return (
@@ -21,46 +23,10 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route
-                path="/tasks"
-                element={
-                  <PlaceholderPage
-                    icon={ListTodo}
-                    title="My Tasks"
-                    description="Create, filter, search, and manage all your tasks."
-                  />
-                }
-              />
-              <Route
-                path="/upcoming"
-                element={
-                  <PlaceholderPage
-                    icon={CalendarClock}
-                    title="Upcoming"
-                    description="Tasks ordered by approaching deadlines."
-                  />
-                }
-              />
-              <Route
-                path="/completed"
-                element={
-                  <PlaceholderPage
-                    icon={CheckCircle2}
-                    title="Completed"
-                    description="Review tasks you have finished."
-                  />
-                }
-              />
-              <Route
-                path="/settings"
-                element={
-                  <PlaceholderPage
-                    icon={Settings}
-                    title="Settings"
-                    description="Manage your TaskFlow account and preferences."
-                  />
-                }
-              />
+              <Route path="/tasks" element={<MyTasks />} />
+              <Route path="/upcoming" element={<Upcoming />} />
+              <Route path="/completed" element={<Completed />} />
+              <Route path="/settings" element={<Settings />} />
             </Route>
           </Route>
 

@@ -1,17 +1,62 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ListTodo, CheckCircle2, Clock, AlertCircle, ArrowRight } from 'lucide-react';
+import axios from 'axios';
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  ListTodo,
+  Plus,
+  RefreshCw,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { Badge, Button, Card, EmptyState } from '../components/ui';
-
-const PLACEHOLDER_STATS = [
-  { label: 'Total Tasks', value: '—', icon: ListTodo, badge: 'neutral' },
-  { label: 'In Progress', value: '—', icon: Clock, badge: 'info' },
-  { label: 'Completed', value: '—', icon: CheckCircle2, badge: 'success' },
-  { label: 'Overdue', value: '—', icon: AlertCircle, badge: 'danger' },
-];
+import { getTasks, getTaskStats } from '../services/taskService';
+import { extractApiError } from '../services/api';
+import useTaskActions from '../hooks/useTaskActions';
+import { Button, Card, EmptyState, Skeleton } from '../components/ui';
+import {
+  DeleteConfirmModal,
+  StatsCard,
+  TaskCard,
+  TaskFormModal,
+} from '../components/tasks';
 
 const Dashboard = () => {
   const { user } = useAuth();
+  const [stats, setStats] = useState(null);
+  const [recentTasks, setRecentTasks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadDashboard = useCallback(async (signal) => {
+    setError('');
+    try {
+      const [statsData, tasksData] = await Promise.all([
+        getTaskStats({ signal }),
+        getTasks({ limit: 5, sortBy: 'createdAt', order: 'desc' }, { signal }),
+      ]);
+      setStats(statsData);
+      setRecentTasks(tasksData.tasks);
+    } catch (err) {
+      if (axios.isCancel(err)) return;
+      setError(extractApiError(err, 'Unable to load dashboard data.'));
+    } finally {
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadDashboard(controller.signal);
+    return () => controller.abort();
+  }, [loadDashboard]);
+
+  const actions = useTaskActions(() => loadDashboard());
+
+  const completionRate = stats?.completionRate ?? 0;
 
   return (
     <div className="space-y-6">
@@ -21,41 +66,169 @@ const Dashboard = () => {
             Welcome back{user?.name ? `, ${user.name}` : ''}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Here is your TaskFlow workspace overview.
+            Track your progress, upcoming deadlines, and recent tasks.
           </p>
         </div>
 
-        <Link to="/tasks">
-          <Button variant="primary" icon={ArrowRight}>
-            Go to My Tasks
+        <div className="flex items-center gap-2.5">
+          <Link to="/tasks">
+            <Button variant="outline" icon={ArrowRight}>
+              View All Tasks
+            </Button>
+          </Link>
+          <Button variant="primary" icon={Plus} onClick={actions.openCreate}>
+            New Task
           </Button>
-        </Link>
+        </div>
       </div>
 
+      {(error || actions.actionError) && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error || actions.actionError}</span>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={RefreshCw}
+            onClick={() => {
+              setLoading(true);
+              loadDashboard();
+            }}
+          >
+            Retry
+          </Button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {PLACEHOLDER_STATS.map(({ label, value, icon: Icon, badge }) => (
-          <Card key={label} padding="sm">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-500">{label}</span>
-              <Badge variant={badge}>
-                <Icon className="h-3.5 w-3.5" />
-              </Badge>
-            </div>
-            <p className="mt-3 text-2xl font-semibold text-slate-900">{value}</p>
-          </Card>
-        ))}
+        <StatsCard
+          label="Total Tasks"
+          value={stats?.total}
+          icon={ListTodo}
+          variant="neutral"
+          loading={loading}
+        />
+        <StatsCard
+          label="Completed Tasks"
+          value={stats?.completed}
+          icon={CheckCircle2}
+          variant="success"
+          loading={loading}
+        />
+        <StatsCard
+          label="Pending Tasks"
+          value={stats?.pending}
+          icon={Clock}
+          variant="info"
+          subtitle={
+            stats ? `${stats.inProgress} currently in progress` : undefined
+          }
+          loading={loading}
+        />
+        <StatsCard
+          label="Overdue Tasks"
+          value={stats?.overdue}
+          icon={AlertCircle}
+          variant="danger"
+          loading={loading}
+        />
       </div>
 
       <Card
-        title="Recent Activity"
-        description="Live task statistics and task feeds will be wired in Phase 6."
+        title="Task Completion Overview"
+        description="Overall completion rate across all your tasks"
       >
-        <EmptyState
-          icon={ListTodo}
-          title="No tasks loaded yet"
-          description="Phase 5 establishes the responsive layout and reusable UI component system. Task CRUD and live statistics will be connected in Phase 6."
-        />
+        {loading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-3 w-full rounded-full" />
+            <Skeleton className="h-4 w-48" />
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-medium text-slate-700">
+                {stats?.completed ?? 0} of {stats?.total ?? 0} tasks completed
+              </span>
+              <span className="font-semibold text-indigo-600">
+                {completionRate}%
+              </span>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className="h-full rounded-full bg-indigo-600 transition-[width] duration-300"
+                style={{ width: `${completionRate}%` }}
+              />
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-1 pt-1 text-xs text-slate-500">
+              <span>To Do: {stats?.pending ?? 0}</span>
+              <span>In Progress: {stats?.inProgress ?? 0}</span>
+              <span>Completed: {stats?.completed ?? 0}</span>
+              <span>Overdue: {stats?.overdue ?? 0}</span>
+            </div>
+          </div>
+        )}
       </Card>
+
+      <Card
+        title="Recent Tasks"
+        description="Your 5 most recently created tasks"
+        action={
+          <Link to="/tasks">
+            <Button variant="ghost" size="sm" icon={ArrowRight}>
+              Manage all
+            </Button>
+          </Link>
+        }
+      >
+        {loading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+        ) : recentTasks.length === 0 ? (
+          <EmptyState
+            icon={ListTodo}
+            title="No tasks yet"
+            description="Create your first task to start tracking deadlines and productivity."
+            action={
+              <Button variant="primary" icon={Plus} onClick={actions.openCreate}>
+                Create First Task
+              </Button>
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {recentTasks.map((task) => (
+              <TaskCard
+                key={task._id}
+                task={task}
+                onEdit={actions.openEdit}
+                onDelete={actions.requestDelete}
+                onStatusChange={actions.handleStatusChange}
+                updatingStatus={actions.updatingTaskId === task._id}
+              />
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <TaskFormModal
+        isOpen={actions.formOpen}
+        onClose={actions.closeForm}
+        onSubmit={actions.handleSaveTask}
+        initialTask={actions.editingTask}
+      />
+
+      <DeleteConfirmModal
+        task={actions.deletingTask}
+        onClose={actions.closeDelete}
+        onConfirm={actions.handleDeleteTask}
+      />
     </div>
   );
 };
