@@ -71,6 +71,16 @@ TaskFlow/
 ├── .env.example
 ├── .gitignore
 ├── README.md
+├── docs/
+│   ├── TaskFlow_Project_Documentation.pdf
+│   └── screenshots/
+│       ├── 01-login.png
+│       ├── 02-register.png
+│       ├── 03-dashboard.png
+│       ├── 04-my-tasks.png
+│       ├── 05-upcoming.png
+│       ├── 06-completed.png
+│       └── 07-settings.png
 ├── backend/
 │   ├── package.json
 │   ├── package-lock.json
@@ -296,8 +306,36 @@ npm run build
 ### 3. API-Level CORS & Cookie Integration Check
 - Verified live HTTP requests from `Origin: http://localhost:5173` against the Express backend (`http://localhost:5000/api`) for registration, `HttpOnly` cookie issuance, `/api/auth/me` session persistence, logout, invalid login `401`, and valid login `200`.
 
-### 4. Manual Browser Testing
-- **Status: Outstanding.** Automated Chrome UI testing could not be executed in this environment because Chrome remote debugging (`DevToolsActivePort`) was not enabled. Full interactive browser click-through testing of the Phase 5–6 UI should be performed manually before final submission.
+### 4. Headless Chrome Browser Verification & Screenshots
+- Verified live browser rendering and end-to-end flows in headless Chrome (`1440×900`) against the running Vite frontend (`:5173`), Express backend (`:5000`), and MongoDB Atlas:
+  - Visited `/login` and `/register`
+  - Registered a user via the UI form (`HttpOnly` cookie session) and verified redirect to `/dashboard`
+  - Created tasks via authenticated browser `fetch` and verified live rendering across `/dashboard`, `/tasks`, `/upcoming`, `/completed`, and `/settings`
+
+---
+
+## Screenshots
+
+> Full formatted PDF documentation (including all screenshots) is also available at [`docs/TaskFlow_Project_Documentation.pdf`](docs/TaskFlow_Project_Documentation.pdf).
+
+### Login & Registration
+| Login Page | Registration Page |
+| --- | --- |
+| ![Login Page](docs/screenshots/01-login.png) | ![Registration Page](docs/screenshots/02-register.png) |
+
+### Dashboard & My Tasks
+| Dashboard | My Tasks |
+| --- | --- |
+| ![Dashboard](docs/screenshots/03-dashboard.png) | ![My Tasks](docs/screenshots/04-my-tasks.png) |
+
+### Upcoming, Completed & Settings
+| Upcoming Tasks | Completed Tasks |
+| --- | --- |
+| ![Upcoming Tasks](docs/screenshots/05-upcoming.png) | ![Completed Tasks](docs/screenshots/06-completed.png) |
+
+| Account Settings |
+| --- |
+| ![Account Settings](docs/screenshots/07-settings.png) |
 
 ---
 
@@ -305,19 +343,19 @@ npm run build
 
 1. **Upcoming Page Fetch Limit:** `Upcoming.jsx` currently retrieves up to `limit=100` tasks sorted by deadline and separates tasks without deadlines client-side because `GET /api/tasks` does not have a dedicated `hasDeadline` or `excludeStatus` query filter.
 2. **Header Placeholders:** The search input and notification bell in `Header.jsx` are UI placeholders; active task searching is provided via `SearchFilterBar` on `/tasks`.
-3. **Browser Click-Through Testing:** Interactive end-to-end UI testing in a live browser window remains outstanding.
-4. **Priority Sorting:** Backend `sortBy=priority` sorts alphabetically (`high`, `low`, `medium`) rather than semantically; the frontend sort dropdown exposes `createdAt`, `deadline`, and `title`.
+3. **Priority Sorting:** Backend `sortBy=priority` sorts alphabetically (`high`, `low`, `medium`) rather than semantically; the frontend sort dropdown exposes `createdAt`, `deadline`, and `title`.
 
 ---
 
 ## J. AI-Assisted Development Experience
 
 - **Antigravity-Assisted Implementation:** Used Antigravity across a structured 7-phase workflow (repository inspection, backend auth, backend tasks & stats, frontend auth foundation, reusable UI/layout system, frontend task/dashboard integration, and documentation), verifying each phase with tests and builds before proceeding.
-- **Code0 Independent Reviews:** Two read-only review plans were recorded in `.code0/tasks/`:
-  - `6b22330ad7eb80308e134817`: Reviewed Phase 2 and Phase 3 backend implementation and integration coverage.
-  - `6b22377164032c3550544237`: Conducted an independent read-only review of the MERN backend, identifying two security/consistency issues:
-    1. **JWT & Cookie Expiration Mismatch:** `getAuthCookieOptions()` previously hardcoded a 7-day `maxAge` instead of deriving it from `JWT_EXPIRES_IN`. Fixed via `parseExpiresInToMs()` matching `jsonwebtoken`'s exact `expiresIn` semantics (including numeric seconds vs duration strings).
-    2. **Missing `Origin` Header Bypass:** `verifyOrigin` previously allowed state-changing requests without an `Origin` header. Updated to reject missing or untrusted `Origin` headers with `403 Forbidden`, and updated `cors` origin rejection to return `403` instead of `500`.
+- **Code0 Independent Reviews:** Three read-only review plans were recorded in [`.code0/tasks/`](.code0/tasks/):
+  1. `6b22330ad7eb80308e134817` — Reviewed Phase 2 and Phase 3 backend implementation, Mongoose models, and integration test coverage.
+  2. `6b22377164032c3550544237` — Conducted an independent read-only security and correctness review of the MERN backend, identifying two issues that were subsequently fixed and verified:
+     - **JWT & Cookie Expiration Mismatch:** `getAuthCookieOptions()` previously hardcoded a 7-day `maxAge` instead of deriving it from `JWT_EXPIRES_IN`. Fixed via `parseExpiresInToMs()` matching `jsonwebtoken`'s exact `expiresIn` semantics (including numeric seconds vs duration strings).
+     - **Missing `Origin` Header Bypass:** `verifyOrigin` previously allowed state-changing requests without an `Origin` header. Updated to reject missing or untrusted `Origin` headers with `403 Forbidden`, and updated `cors` origin rejection to return `403` instead of `500`.
+  3. `6b227db27db42e8b2739e103` — Performed a full-stack end-to-end QA and security review plan inspecting backend architecture, frontend API wiring, protected routes, responsive UI states, and configuration hygiene (ensuring `.env` files remain excluded).
 - **Developer Verification:** Independently verified MongoDB Atlas connectivity, ran the 25-test backend suite, verified `vite build`, and validated Git hygiene (ensuring `.env` files were never committed).
 
 ---
